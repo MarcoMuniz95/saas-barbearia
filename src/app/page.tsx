@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import {
   Scissors,
   ShieldCheck,
-  Sparkles,
   ArrowRight,
   Crown,
   CalendarX2,
@@ -14,12 +13,13 @@ import {
   ShoppingBag,
   Award,
   BellRing,
-  AlertCircle,
+  MapPin,
 } from "lucide-react";
 import { withSuperAdminContext } from "@/lib/db/tenant-context";
 import { tenants, tenantSettings, saasPlans } from "@/lib/db/schema";
 import { PricingSection } from "@/components/marketing/pricing-section";
-import { Badge } from "@/components/ui/badge";
+import { InteractiveShowcase } from "@/components/marketing/interactive-showcase";
+import { getAccessibleForeground } from "@/lib/theme/colors";
 
 export const dynamic = "force-dynamic";
 
@@ -40,255 +40,152 @@ export default async function HomePage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] text-[#111111]">
+    <div className="min-h-screen bg-[#FAF9F6] text-stone-950">
       {/* Header Editorial Clean */}
-      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#FAF9F6]/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111111] text-[#F5C531]">
-              <Scissors className="h-5 w-5" />
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-950 text-amber-400">
+              <Scissors className="h-4 w-4" />
             </div>
-            <span className="text-lg font-extrabold tracking-tight">
-              barber<span className="text-amber-500">GESTOR</span>
+            <span className="text-lg font-bold tracking-tight">
+              barber<span className="text-amber-600">GESTOR</span>
             </span>
-          </div>
+          </Link>
 
-          <nav className="hidden items-center gap-6 text-xs font-semibold text-stone-600 md:flex">
-            <a href="#dores" className="hover:text-[#111111]">
-              Por que usar
+          <nav className="hidden items-center gap-7 text-xs font-medium text-stone-600 md:flex">
+            <a href="#dores" className="transition hover:text-stone-950">
+              Na prática
             </a>
-            <a href="#alavancas" className="hover:text-[#111111]">
-              Alta Performance
+            <a href="#alavancas" className="transition hover:text-stone-950">
+              Alavancas de receita
             </a>
-            <a href="#demos" className="hover:text-[#111111]">
-              Vitrines White-Label
+            <a href="#demos" className="transition hover:text-stone-950">
+              Vitrines ao vivo
             </a>
-            <a href="#precos" className="hover:text-[#111111]">
-              Preços
+            <a href="#precos" className="transition hover:text-stone-950">
+              Planos
             </a>
           </nav>
 
           <div className="flex items-center gap-2.5">
             <Link
-              href="/super-admin"
-              className="hidden items-center gap-1 rounded-full border border-stone-200 bg-[#F7F6F2] px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-stone-200/60 sm:inline-flex"
+              href="/login"
+              className="hidden h-10 items-center rounded-xl px-3.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-200/60 sm:inline-flex"
             >
-              <Crown className="h-3.5 w-3.5 text-amber-600" />
-              Super Admin
+              Entrar
             </Link>
             <Link
               href="/login"
-              className="rounded-full bg-[#111111] px-4 py-2 text-xs font-bold text-white transition hover:bg-stone-800"
+              className="inline-flex h-10 items-center rounded-xl bg-stone-950 px-4 text-xs font-semibold text-white transition hover:bg-stone-800"
             >
-              Entrar / Testar Grátis
+              Testar 7 dias grátis
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero de Alta Conversão */}
-      <section className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
+      {/* Hero */}
+      <section className="mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pt-20">
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-[#F5C531]/25 px-4 py-1 text-xs font-bold text-[#111111]">
-            <Sparkles className="h-3.5 w-3.5" />
-            Chega de agenda de cabeça • 100% White-Label com a sua marca
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
+            Plataforma de Agendamento e Gestão para Barbearias
+          </p>
 
-          <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-[#111111] sm:text-5xl lg:text-6xl">
-            Sistema para barbearia: tudo que o seu negócio precisa em um só lugar.
+          <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-tight text-stone-950 sm:text-5xl lg:text-6xl">
+            Agenda cheia, caixa transparente e vitrine exclusiva com a sua marca.
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-base text-stone-600 sm:text-lg">
-            Agenda 24h que se preenche sozinha, WhatsApp que confirma por você,
-            dinheiro visível no caixa e comissão fechada sem discussão — com a
-            identidade visual exclusiva da sua barbearia.
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
+            Seus clientes agendam em segundos pelo link na bio sem baixar
+            aplicativo. Você controla cada cadeira, comissões, clube de
+            assinatura e fidelidade em um único painel.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a
               href="#demos"
-              className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-stone-800"
+              className="inline-flex h-12 items-center gap-2 rounded-xl bg-stone-950 px-6 text-sm font-semibold text-white shadow-soft-md transition hover:bg-stone-800"
             >
-              Testar Barbearias Ao Vivo
-              <ArrowRight className="h-4 w-4 text-[#F5C531]" />
+              Explorar barbearias ao vivo
+              <ArrowRight className="h-4 w-4 text-amber-400" />
             </a>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-6 py-3.5 text-sm font-bold text-[#111111] transition hover:bg-stone-100"
+              className="inline-flex h-12 items-center gap-2 rounded-xl border border-stone-300 bg-white px-6 text-sm font-semibold text-stone-900 transition hover:bg-stone-100"
             >
-              Alternar nos 4 Perfis RBAC
+              Acessar painel da plataforma
             </Link>
           </div>
 
-          <p className="mt-3 text-xs text-stone-500">
-            7 dias grátis, sem cartão • Zero taxa nossa no dinheiro e maquininha do balcão
+          <p className="mt-4 text-xs text-stone-500">
+            7 dias grátis, sem cartão · Zero taxa sobre pagamentos na maquininha
+            ou dinheiro no balcão
           </p>
         </div>
 
-        {/* Mockup Browser-Framed: Centro de Comando · Hoje */}
-        <div className="mt-12 overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
-          <div className="flex items-center justify-between border-b border-stone-100 bg-[#F7F6F2] px-4 py-2.5">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
-              <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
-              <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
-            </div>
-            <div className="rounded-lg border border-stone-200 bg-white px-8 py-1 text-[11px] font-medium text-stone-500">
-              app.barbergestor.com.br/barbearia-vintage/admin
-            </div>
-            <span className="text-[11px] font-bold text-emerald-700">
-              ● PostgreSQL RLS Ativo
-            </span>
-          </div>
-
-          <div className="grid gap-6 p-5 lg:grid-cols-12 lg:p-7">
-            {/* Sidebar Mockup */}
-            <div className="hidden space-y-1.5 border-r border-stone-100 pr-4 lg:col-span-3 lg:block">
-              {[
-                { name: "Centro de Comando", active: true },
-                { name: "Agenda Operacional", active: false },
-                { name: "Personalização White-Label", active: false },
-                { name: "Clientes & Fidelidade", active: false },
-                { name: "Clube de Assinatura", active: false },
-                { name: "Caixa & Comissões", active: false },
-              ].map((nav) => (
-                <div
-                  key={nav.name}
-                  className={`rounded-xl px-3.5 py-2.5 text-xs font-bold ${
-                    nav.active
-                      ? "bg-[#111111] text-white"
-                      : "text-stone-500"
-                  }`}
-                >
-                  {nav.name}
-                </div>
-              ))}
-            </div>
-
-            {/* Conteúdo Centro de Comando */}
-            <div className="lg:col-span-9">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-extrabold">
-                  Centro de comando · hoje
-                </h2>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  Clientes sumidos &gt; 30 dias: 3 — reativar no WhatsApp
-                </span>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[
-                  { label: "FATURAMENTO HOJE", value: "R$ 1.840", sub: "+18% vs sexta passada" },
-                  { label: "ATENDIMENTOS", value: "24 cortes", sub: "19 pagos no Pix online" },
-                  { label: "TICKET MÉDIO", value: "R$ 76,60", sub: "6 com upsell de pomada" },
-                  { label: "OCUPAÇÃO", value: "88%", sub: "Horários VIP esgotados" },
-                ].map((kpi) => (
-                  <div
-                    key={kpi.label}
-                    className="rounded-2xl border border-stone-200/80 bg-[#F7F6F2] p-3.5"
-                  >
-                    <p className="text-[10px] font-bold tracking-wider text-stone-500">
-                      {kpi.label}
-                    </p>
-                    <p className="mt-1 text-xl font-extrabold text-[#111111]">
-                      {kpi.value}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-stone-500">{kpi.sub}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Mini Gráfico 7 dias com pico Sexta/Sábado em Dourado */}
-              <div className="mt-4 rounded-2xl border border-stone-200/80 bg-[#F7F6F2] p-4">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-stone-700">
-                    Ritmo da Semana (Mapa de Pico)
-                  </span>
-                  <span className="text-[11px] font-semibold text-amber-700">
-                    ★ Sexta e Sábado com Horário VIP ativo
-                  </span>
-                </div>
-                <div className="mt-3 grid grid-cols-7 items-end gap-2 pt-2">
-                  {[
-                    { day: "Seg", h: "h-10", peak: false },
-                    { day: "Ter", h: "h-12", peak: false },
-                    { day: "Qua", h: "h-14", peak: false },
-                    { day: "Qui", h: "h-16", peak: false },
-                    { day: "Sex", h: "h-24", peak: true },
-                    { day: "Sáb", h: "h-28", peak: true },
-                    { day: "Dom", h: "h-6", peak: false },
-                  ].map((bar) => (
-                    <div key={bar.day} className="flex flex-col items-center gap-1">
-                      <div
-                        className={`w-full rounded-t-lg ${bar.h} ${
-                          bar.peak ? "bg-[#F5C531]" : "bg-stone-300"
-                        }`}
-                      />
-                      <span className="text-[10px] font-bold text-stone-500">
-                        {bar.day}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Showcase Interativo Real */}
+        <InteractiveShowcase />
       </section>
 
-      {/* As 4 Dores Reais Resolvidas */}
-      <section id="dores" className="border-y border-stone-200 bg-white py-16">
+      {/* As 4 Dores Reais */}
+      <section id="dores" className="border-y border-stone-200/80 bg-white py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-600">
-              O que resolvemos na prática
-            </span>
-            <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">
-              Quatro ralos de dinheiro que fechamos na sua barbearia.
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">
+              Na prática do salão
+            </p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+              Quatro ralos de faturamento fechados desde a primeira semana.
             </h2>
           </div>
 
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 icon: CalendarX2,
-                title: "Cliente que marca e some",
-                pain: "Horário travado, cadeira vazia e ninguém pagou.",
-                fix: "Desconto no Pix antecipado + Proteção Antifalta com retenção automática.",
+                title: "Cliente que marca e falta",
+                pain: "Cadeira vazia no horário nobre sem aviso prévio.",
+                fix: "Desconto no Pix antecipado e política antifalta transparente na reserva.",
               },
               {
                 icon: MessageSquareWarning,
-                title: "Agenda espalhada",
-                pain: "De cabeça e no WhatsApp — conflito de horário na hora errada.",
-                fix: "Link White-Label 24h na bio do Instagram sem o cliente baixar app.",
+                title: "Agenda perdida no WhatsApp",
+                pain: "Mensagens acumuladas entre cortes e conflitos de horário.",
+                fix: "Link exclusivo 24h na bio do Instagram com disponibilidade em tempo real.",
               },
               {
                 icon: TrendingDown,
-                title: "Mês bom, mês vazio",
-                pain: "Sem previsibilidade, o aluguel chega antes do movimento.",
-                fix: "Clube de Assinatura próprio da barbearia com receita recorrente.",
+                title: "Movimento imprevisível",
+                pain: "Semana cheia, semana parada, sem receita garantida.",
+                fix: "Clube de Assinatura próprio da unidade com cobrança mensal recorrente.",
               },
               {
                 icon: Coins,
-                title: "Comissão que vira briga",
-                pain: "Planilha no fim do mês, conta que não fecha e desgaste na equipe.",
-                fix: "Extrato aberto em tempo real dividindo corte avulso e corte do clube.",
+                title: "Fechamento de comissão demorado",
+                pain: "Planilhas no fim do mês e dúvidas no repasse da equipe.",
+                fix: "Extrato automático por barbeiro calculado a cada comanda concluída.",
               },
             ].map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.title}
-                  className="rounded-3xl border border-stone-200 bg-[#F7F6F2] p-6"
+                  className="flex flex-col justify-between rounded-2xl border border-stone-200/80 bg-[#FAF9F6] p-6"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#111111] text-[#F5C531]">
-                    <Icon className="h-5 w-5" />
+                  <div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-950 text-amber-400">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="mt-4 text-base font-semibold text-stone-950">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
+                      {item.pain}
+                    </p>
                   </div>
-                  <h3 className="mt-4 text-base font-extrabold">{item.title}</h3>
-                  <p className="mt-1.5 text-xs text-stone-500">{item.pain}</p>
-                  <p className="mt-3 border-t border-stone-200 pt-3 text-xs font-semibold text-[#111111]">
-                    ✓ {item.fix}
+                  <p className="mt-4 border-t border-stone-200/80 pt-3.5 text-xs font-medium leading-relaxed text-stone-900">
+                    {item.fix}
                   </p>
                 </div>
               );
@@ -297,161 +194,207 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6 Alavancas de Alta Performance */}
-      <section id="alavancas" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      {/* 6 Alavancas de Receita */}
+      <section id="alavancas" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <div className="max-w-2xl">
-          <span className="rounded-full bg-[#F5C531]/30 px-3 py-1 text-xs font-extrabold text-[#111111]">
-            6 Alavancas de Receita
-          </span>
-          <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl">
-            Recursos pensados para aumentar o ticket médio em cada cadeira.
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">
+            Alavancas de receita
+          </p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            Recursos feitos para elevar o ticket médio em cada cadeira.
           </h2>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
               icon: ShieldCheck,
               title: "Proteção Antifalta Inteligente",
-              sim: "Serviço R$ 75,00 → Retém R$ 22,50 e vira R$ 52,50 em crédito",
-              desc: "Se o cliente pré-pago faltar, sua cadeira não sai no zero e o saldo traz o cliente de volta.",
+              sim: "Serviço R$ 75,00 → Retém R$ 22,50 e devolve R$ 52,50 em crédito",
+              desc: "Se o cliente pré-pago faltar sem avisar, sua cadeira fica protegida e o crédito traz o cliente de volta.",
             },
             {
               icon: Zap,
               title: "Desconto Inteligente no Pix Online",
-              sim: "-5% online: R$ 75,00 → R$ 71,25 garantido antes do corte",
-              desc: "Pequeno incentivo configurável para receber adiantado e zerar os furos na agenda.",
+              sim: "-5% online: R$ 75,00 → R$ 71,25 garantido antes do atendimento",
+              desc: "Incentivo configurável para antecipar o recebimento e reduzir drasticamente faltas.",
             },
             {
               icon: ShoppingBag,
               title: "Upsell de Produtos no Checkout",
-              sim: "Corte + Barba → + Pomada Matte R$ 55,00 [Adicionar em 1 toque]",
-              desc: "Sugestão automática de pomada ou óleo antes de finalizar a reserva.",
+              sim: "Corte + Barba → + Pomada Matte R$ 55,00 em 1 toque",
+              desc: "Sugestão visual de pomadas e óleos no passo final para retirar no balcão.",
             },
             {
               icon: Crown,
               title: "Horário VIP (Precificação de Pico)",
               sim: "Sexta 18:30 VIP (+20%): R$ 90,00 vs Terça 14:30: R$ 75,00",
-              desc: "Valorize os horários mais disputados da semana com adicional automático opcional.",
+              desc: "Rentabilize os horários mais disputados da semana com acréscimo transparente.",
             },
             {
               icon: Award,
-              title: "Cartão Fidelidade Digital (10 Selos)",
-              sim: "9 selos acumulados + 10º corte com estrela de prêmio",
-              desc: "Sem papel perdido na carteira: o cliente acompanha quantos selos faltam no celular.",
+              title: "Cartão Fidelidade Digital",
+              sim: "9 selos concluídos + 10º corte cortesia automático",
+              desc: "Experiência estilo carteira digital no celular do cliente para aumentar retorno.",
             },
             {
               icon: BellRing,
-              title: "Resumo de Sábado às 20h no WhatsApp",
-              sim: "Faturamento, % crescimento, total de cortes e ocupação",
-              desc: "Fechamento executivo enviado direto no WhatsApp do dono todo fim de expediente.",
+              title: "Reativação de Clientes Ausentes",
+              sim: "Alerta automático após 30 dias sem visita + link WhatsApp",
+              desc: "Identifique clientes sumidos no painel e dispare o convite de retorno em 1 clique.",
             },
           ].map((lever) => {
             const Icon = lever.icon;
             return (
               <div
                 key={lever.title}
-                className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+                className="rounded-2xl border border-stone-200/80 bg-white p-6 shadow-soft-sm transition hover:-translate-y-0.5 hover:shadow-soft-md"
               >
                 <Icon className="h-5 w-5 text-amber-600" />
-                <h3 className="mt-3 text-base font-extrabold">{lever.title}</h3>
-                <div className="mt-2 rounded-xl bg-[#F7F6F2] px-3 py-2 text-[11px] font-bold text-[#111111]">
+                <h3 className="mt-3.5 text-base font-semibold text-stone-950">
+                  {lever.title}
+                </h3>
+                <div className="mt-2.5 rounded-xl bg-[#F7F6F2] px-3 py-2 text-[11px] font-semibold tabular-nums text-stone-800">
                   {lever.sim}
                 </div>
-                <p className="mt-2.5 text-xs text-stone-600">{lever.desc}</p>
+                <p className="mt-3 text-xs leading-relaxed text-stone-600">
+                  {lever.desc}
+                </p>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* Vitrines Demo Multi-Tenant Seeded */}
-      <section id="demos" className="border-y border-stone-200 bg-white py-16">
+      {/* Vitrines Demo Ao Vivo */}
+      <section id="demos" className="border-y border-stone-200/80 bg-white py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mb-8">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-600">
-              Multi-Tenancy & Motor White-Label Ao Vivo
-            </span>
-            <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">
-              Teste agora 2 barbearias 100% isoladas com identidades opostas
+          <div className="mb-10 max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">
+              Vitrines White-Label ao vivo
+            </p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+              Mesma plataforma, duas barbearias com identidades completamente
+              distintas.
             </h2>
-            <p className="mt-1 text-sm text-stone-600">
-              Mesmo código, mesmo banco PostgreSQL com RLS — duas experiências visuais
-              e regras de negócio completamente independentes.
+            <p className="mt-2.5 text-sm text-stone-600">
+              Experimente agendar como cliente ou personalize cores, fotos e
+              regras em tempo real no Estúdio da Marca.
             </p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            {demoTenants.map(({ tenant, settings, plan }) => (
-              <div
-                key={tenant.id}
-                className="overflow-hidden rounded-3xl border border-stone-200 shadow-lg transition hover:shadow-xl"
-                style={{
-                  backgroundColor: settings.bgColor,
-                  color: settings.textColor,
-                }}
-              >
+            {demoTenants.map(({ tenant, settings, plan }) => {
+              const btnFg = getAccessibleForeground(settings.primaryColor);
+              return (
                 <div
-                  className="h-2.5 w-full"
-                  style={{ backgroundColor: settings.primaryColor }}
-                />
-                <div className="p-6 sm:p-8">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  key={tenant.id}
+                  className="group overflow-hidden rounded-3xl border border-stone-200 shadow-soft-md transition hover:-translate-y-0.5 hover:shadow-soft-lg"
+                  style={{
+                    backgroundColor: settings.bgColor,
+                    color: settings.textColor,
+                  }}
+                >
+                  <div className="relative h-48 w-full overflow-hidden">
+                    {settings.bannerUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={settings.bannerUrl}
+                        alt={tenant.name}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                      />
+                    )}
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: `linear-gradient(180deg, rgba(0,0,0,0.12) 0%, ${settings.bgColor} 100%)`,
+                      }}
+                    />
                     <span
-                      className="rounded-full px-3 py-1 text-xs font-extrabold"
+                      className="absolute left-5 top-4 rounded-full px-3 py-1 text-[11px] font-semibold shadow-sm"
                       style={{
                         backgroundColor: settings.primaryColor,
-                        color:
-                          settings.themeMode === "dark" ? "#0C0B09" : "#FFFFFF",
+                        color: btnFg,
                       }}
                     >
-                      /{tenant.slug}
+                      Plano {plan.name}
                     </span>
-                    <Badge variant="secondary">
-                      Plano {plan.name} • Grade {settings.slotIntervalMin} min
-                    </Badge>
                   </div>
 
-                  <h3 className="mt-4 text-2xl font-extrabold">{tenant.name}</h3>
-                  <p className="mt-1.5 text-sm opacity-80">{settings.slogan}</p>
-                  <p className="mt-3 text-xs opacity-70">📍 {settings.address}</p>
+                  <div className="px-6 pb-7 pt-2 sm:px-8">
+                    <h3 className="text-2xl font-semibold tracking-tight">
+                      {tenant.name}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed opacity-80">
+                      {settings.slogan}
+                    </p>
+                    <p className="mt-3 flex items-center gap-1.5 text-xs opacity-70">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span>{settings.address}</span>
+                    </p>
 
-                  <div className="mt-6 flex flex-wrap gap-2.5">
-                    <Link
-                      href={`/${tenant.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold shadow transition hover:opacity-90"
-                      style={{
-                        backgroundColor: settings.primaryColor,
-                        color:
-                          settings.themeMode === "dark" ? "#0C0B09" : "#FFFFFF",
-                      }}
-                    >
-                      Agendar como Cliente
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                    <Link
-                      href={`/${tenant.slug}/admin/personalizacao`}
-                      className="inline-flex items-center rounded-full border px-4 py-2.5 text-xs font-bold transition hover:opacity-80"
-                      style={{
-                        borderColor:
-                          settings.themeMode === "dark"
-                            ? "rgba(255,255,255,0.22)"
-                            : "rgba(15,23,42,0.2)",
-                        backgroundColor: settings.surfaceColor,
-                      }}
-                    >
-                      Estúdio White-Label
-                    </Link>
+                    <div className="mt-6 flex flex-wrap gap-2.5">
+                      <Link
+                        href={`/${tenant.slug}`}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-semibold shadow-sm transition hover:opacity-90"
+                        style={{
+                          backgroundColor: settings.primaryColor,
+                          color: btnFg,
+                        }}
+                      >
+                        Agendar como cliente
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                      <Link
+                        href={`/${tenant.slug}/admin/personalizacao`}
+                        className="inline-flex h-10 items-center rounded-xl border px-4 text-xs font-semibold transition hover:opacity-80"
+                        style={{
+                          borderColor:
+                            settings.themeMode === "dark"
+                              ? "rgba(255,255,255,0.2)"
+                              : "rgba(15,23,42,0.16)",
+                          backgroundColor: settings.surfaceColor,
+                        }}
+                      >
+                        Estúdio da Marca
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Planos Interativos */}
+      {/* Planos */}
       <PricingSection plans={plans} />
+
+      {/* Footer Comercial */}
+      <footer className="border-t border-stone-200/80 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-10 text-xs text-stone-500 sm:flex-row sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-950 text-amber-400">
+              <Scissors className="h-3.5 w-3.5" />
+            </div>
+            <span className="font-semibold text-stone-900">
+              barber<span className="text-amber-600">GESTOR</span>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/barbearia-vintage" className="hover:text-stone-950">
+              Demo Vintage
+            </Link>
+            <Link href="/corte-urbano" className="hover:text-stone-950">
+              Demo Urbano
+            </Link>
+            <Link href="/login" className="hover:text-stone-950">
+              Acessar conta
+            </Link>
+          </div>
+          <p>© {new Date().getFullYear()} barberGESTOR. Todos os direitos reservados.</p>
+        </div>
+      </footer>
     </div>
   );
 }
