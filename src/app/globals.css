@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --wl-primary: #d4af37;
+  --wl-secondary: #b45309;
+  --wl-bg: #0c0b09;
+  --wl-surface: #171512;
+  --wl-text: #fafaf9;
+  --wl-muted: #a8a29e;
+  --wl-border: rgba(255, 255, 255, 0.1);
+  --wl-font-heading: var(--font-inter), sans-serif;
+  --wl-font-body: var(--font-inter), sans-serif;
+}
+
+@layer base {
+  body {
+    @apply antialiased selection:bg-amber-500/30;
+  }
+}
