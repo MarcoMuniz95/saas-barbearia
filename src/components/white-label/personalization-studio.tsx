@@ -13,34 +13,44 @@ import {
   Save,
   Check,
   Upload,
-  Sparkles,
   MapPin,
   Instagram,
   Crown,
   ShoppingBag,
   Award,
-  MessageCircle,
   ExternalLink,
+  Clock,
+  ShieldCheck,
+  AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import type { FontPreset, WeeklySchedule } from "@/lib/db/schema";
 import { computeThemeCssVars } from "@/components/white-label/tenant-theme-provider";
+import { getWcagStatus } from "@/lib/theme/colors";
 import { formatCurrencyBRL, formatWhatsAppBR } from "@/lib/formatters/br";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/components/ui/toast";
 
 const COLOR_PRESETS = [
   {
     name: "Ouro Vintage 1920",
+    style: "Clássica · Luxo",
     themeMode: "dark" as const,
     primaryColor: "#D4AF37",
     secondaryColor: "#B45309",
     bgColor: "#0C0B09",
-    surfaceColor: "#171512",
+    surfaceColor: "#161411",
     textColor: "#FAFAF9",
     fontPreset: "vintage" as FontPreset,
   },
   {
-    name: "Azul Urbano Clean",
+    name: "Studio Urbano Clean",
+    style: "Minimal · Claro",
     themeMode: "light" as const,
-    primaryColor: "#2563EB",
+    primaryColor: "#1D4ED8",
     secondaryColor: "#0F172A",
     bgColor: "#F8FAFC",
     surfaceColor: "#FFFFFF",
@@ -48,24 +58,48 @@ const COLOR_PRESETS = [
     fontPreset: "modern" as FontPreset,
   },
   {
-    name: "Esmeralda Club",
+    name: "Speakeasy Esmeralda",
+    style: "Boutique · Escuro",
     themeMode: "dark" as const,
     primaryColor: "#10B981",
     secondaryColor: "#047857",
-    bgColor: "#090D0B",
-    surfaceColor: "#111915",
-    textColor: "#F0FDF4",
-    fontPreset: "modern" as FontPreset,
+    bgColor: "#090E0C",
+    surfaceColor: "#121A16",
+    textColor: "#F4FBF7",
+    fontPreset: "vintage" as FontPreset,
   },
   {
     name: "Editorial Minimal",
+    style: "Monocromático",
     themeMode: "light" as const,
     primaryColor: "#111111",
-    secondaryColor: "#F5C531",
+    secondaryColor: "#B45309",
     bgColor: "#FAF9F5",
     surfaceColor: "#FFFFFF",
     textColor: "#111111",
     fontPreset: "minimal" as FontPreset,
+  },
+  {
+    name: "Cobre Obsidian",
+    style: "Contemporâneo",
+    themeMode: "dark" as const,
+    primaryColor: "#D97742",
+    secondaryColor: "#9A3412",
+    bgColor: "#0E0D0C",
+    surfaceColor: "#191715",
+    textColor: "#F7F5F2",
+    fontPreset: "modern" as FontPreset,
+  },
+  {
+    name: "Areia & Espresso",
+    style: "Editorial Quente",
+    themeMode: "light" as const,
+    primaryColor: "#78350F",
+    secondaryColor: "#B45309",
+    bgColor: "#F6F2EB",
+    surfaceColor: "#FFFDF9",
+    textColor: "#1C1917",
+    fontPreset: "vintage" as FontPreset,
   },
 ];
 
@@ -116,19 +150,32 @@ export interface PersonalizationInitialState {
 export function PersonalizationStudio({
   slug,
   initial,
-  sampleService,
+  sampleServices,
   planAllowsClub = true,
 }: {
   slug: string;
   initial: PersonalizationInitialState;
-  sampleService: { name: string; priceCents: number; durationMin: number };
+  sampleServices: Array<{
+    name: string;
+    priceCents: number;
+    durationMin: number;
+    isCombo: boolean;
+  }>;
   planAllowsClub?: boolean;
 }) {
   const router = useRouter();
-  const [form, setForm] = React.useState<PersonalizationInitialState>({
-    ...initial,
-    whatsapp: formatWhatsAppBR(initial.whatsapp),
-  });
+  const { toast } = useToast();
+
+  const initialNormalized = React.useMemo(
+    () => ({
+      ...initial,
+      whatsapp: formatWhatsAppBR(initial.whatsapp),
+    }),
+    [initial]
+  );
+
+  const [form, setForm] =
+    React.useState<PersonalizationInitialState>(initialNormalized);
   const [tab, setTab] = React.useState<
     "visual" | "marca" | "regras" | "modulos"
   >("visual");
@@ -136,7 +183,7 @@ export function PersonalizationStudio({
     "mobile" | "desktop"
   >("mobile");
   const [saving, setSaving] = React.useState(false);
-  const [savedToast, setSavedToast] = React.useState(false);
+  const [dirty, setDirty] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   function updateField<K extends keyof PersonalizationInitialState>(
@@ -144,7 +191,7 @@ export function PersonalizationStudio({
     value: PersonalizationInitialState[K]
   ) {
     setForm((prev) => ({ ...prev, [key]: value }));
-    setSavedToast(false);
+    setDirty(true);
   }
 
   function handleFileToDataUri(
@@ -163,12 +210,13 @@ export function PersonalizationStudio({
   }
 
   function handleModeSwitch(mode: "dark" | "light") {
+    setDirty(true);
     if (mode === "dark") {
       setForm((prev) => ({
         ...prev,
         themeMode: "dark",
         bgColor: "#0C0B09",
-        surfaceColor: "#171512",
+        surfaceColor: "#161411",
         textColor: "#FAFAF9",
       }));
     } else {
@@ -186,6 +234,7 @@ export function PersonalizationStudio({
     dayKey: string,
     patch: Partial<{ enabled: boolean; open: string; close: string }>
   ) {
+    setDirty(true);
     setForm((prev) => ({
       ...prev,
       openingHours: {
@@ -205,7 +254,6 @@ export function PersonalizationStudio({
   async function handleSave() {
     setSaving(true);
     setErrorMsg(null);
-    setSavedToast(false);
 
     try {
       const res = await fetch(`/api/tenant/${slug}/settings`, {
@@ -216,11 +264,20 @@ export function PersonalizationStudio({
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || "Erro ao salvar alterações.");
+        toast({
+          title: "Não foi possível salvar",
+          description: data.error || "Verifique os campos informados.",
+          type: "error",
+        });
         setSaving(false);
         return;
       }
-      setSavedToast(true);
+      setDirty(false);
       setSaving(false);
+      toast({
+        title: "Vitrine atualizada com sucesso",
+        description: `As novas configurações já estão no ar em /${slug}.`,
+      });
       router.refresh();
     } catch {
       setErrorMsg("Falha de conexão ao salvar configurações.");
@@ -238,353 +295,573 @@ export function PersonalizationStudio({
     fontPreset: form.fontPreset,
   });
 
+  const textContrast = getWcagStatus(form.textColor, form.bgColor);
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 font-sans text-slate-900 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-6 font-sans text-stone-900 sm:px-6 lg:px-8">
       {/* Barra Superior de Ação */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-soft-sm">
         <div>
-          <h2 className="text-lg font-extrabold text-slate-900">
-            Estúdio White-Label & Regras da Loja
-          </h2>
-          <p className="text-xs text-slate-500">
-            Altere cores, tipografia, horários e alavancas de receita com preview
-            instantâneo ao lado.
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-semibold tracking-tight text-stone-950">
+              Estúdio da Marca
+            </h1>
+            {dirty && <Badge variant="warning">Alterações não salvas</Badge>}
+          </div>
+          <p className="mt-0.5 text-xs text-stone-500">
+            Personalize visual, fotografia, horários e alavancas comerciais com
+            visualização instantânea.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {savedToast && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-700">
-              <Check className="h-3.5 w-3.5" />
-              Publicado em /{slug}!
-            </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {dirty && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setForm(initialNormalized);
+                setDirty(false);
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Descartar
+            </Button>
           )}
           <Link
             href={`/${slug}`}
             target="_blank"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
           >
-            Abrir /{slug}
-            <ExternalLink className="h-3.5 w-3.5" />
+            Abrir Vitrine
+            <ExternalLink className="h-3.5 w-3.5 text-stone-400" />
           </Link>
-          <button
+          <Button
             type="button"
-            disabled={saving}
+            size="sm"
             onClick={handleSave}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-extrabold text-white shadow hover:bg-slate-800 disabled:opacity-50"
+            disabled={saving}
+            className="h-9 px-4"
           >
-            <Save className="h-4 w-4" />
-            {saving ? "Salvando..." : "Salvar e Publicar"}
-          </button>
+            <Save className="h-3.5 w-3.5" />
+            {saving ? "Publicando..." : "Publicar alterações"}
+          </Button>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           {errorMsg}
         </div>
       )}
 
-      {/* SPLIT-SCREEN: CONTROLES (ESQUERDA) + LIVE PREVIEW (DIREITA) */}
+      {/* Split Screen: Editor (7) + Live Preview (5) */}
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Coluna Esquerda: Formulário em 4 Abas */}
-        <div className="space-y-4 lg:col-span-7">
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 sm:grid-cols-4">
+        <div className="space-y-5 lg:col-span-7">
+          {/* Abas */}
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-stone-200/80 bg-white p-1.5 shadow-soft-sm sm:grid-cols-4">
             {[
-              { id: "visual", label: "Identidade Visual", icon: Palette },
-              { id: "marca", label: "Marca & Horários", icon: Store },
-              { id: "regras", label: "Regras & Receita", icon: Sliders },
-              { id: "modulos", label: "Módulos Vitrine", icon: LayoutGrid },
-            ].map((t) => {
-              const Icon = t.icon;
-              const active = tab === t.id;
+              { id: "visual" as const, label: "Cores & Estilo", icon: Palette },
+              { id: "marca" as const, label: "Marca & Fotos", icon: Store },
+              { id: "regras" as const, label: "Agenda & Regras", icon: Sliders },
+              { id: "modulos" as const, label: "Módulos", icon: LayoutGrid },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
               return (
                 <button
-                  key={t.id}
+                  key={item.id}
                   type="button"
-                  onClick={() =>
-                    setTab(t.id as "visual" | "marca" | "regras" | "modulos")
-                  }
-                  className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition ${
+                  onClick={() => setTab(item.id)}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                     active
-                      ? "bg-slate-900 text-white shadow-sm"
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-stone-950 text-white shadow-sm"
+                      : "text-stone-600 hover:bg-stone-100 hover:text-stone-950"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
-                  <span>{t.label}</span>
+                  {item.label}
                 </button>
               );
             })}
           </div>
 
-          {/* ABA 1: IDENTIDADE VISUAL */}
+          {/* ABA 1: VISUAL & TEMAS */}
           {tab === "visual" && (
-            <div className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-              {/* Presets Rápidos */}
+            <div className="animate-fade-in space-y-6 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-soft-sm">
+              {/* Presets Curados */}
               <div>
-                <label className="mb-2 block text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                  Paletas Prontas (1 clique)
-                </label>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {COLOR_PRESETS.map((p) => (
-                    <button
-                      key={p.name}
-                      type="button"
-                      onClick={() =>
-                        setForm((prev) => ({
-                          ...prev,
-                          themeMode: p.themeMode,
-                          primaryColor: p.primaryColor,
-                          secondaryColor: p.secondaryColor,
-                          bgColor: p.bgColor,
-                          surfaceColor: p.surfaceColor,
-                          textColor: p.textColor,
-                          fontPreset: p.fontPreset,
-                        }))
-                      }
-                      className="flex flex-col items-start rounded-xl border border-slate-200 p-2.5 text-left text-xs font-bold hover:border-slate-400"
-                    >
-                      <div className="mb-1.5 flex items-center gap-1">
-                        <span
-                          className="h-4 w-4 rounded-full border border-slate-300"
-                          style={{ backgroundColor: p.primaryColor }}
-                        />
-                        <span
-                          className="h-4 w-4 rounded-full border border-slate-300"
-                          style={{ backgroundColor: p.bgColor }}
-                        />
-                      </div>
-                      <span>{p.name}</span>
-                    </button>
-                  ))}
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-xs font-semibold text-stone-900">
+                    Temas Prontos por Estilo
+                  </p>
+                  <span className="text-[11px] text-stone-400">
+                    Aplique em 1 clique
+                  </span>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {COLOR_PRESETS.map((preset) => {
+                    const isCurrent =
+                      form.primaryColor.toLowerCase() ===
+                        preset.primaryColor.toLowerCase() &&
+                      form.bgColor.toLowerCase() ===
+                        preset.bgColor.toLowerCase();
+                    return (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() => {
+                          setDirty(true);
+                          setForm((prev) => ({
+                            ...prev,
+                            themeMode: preset.themeMode,
+                            primaryColor: preset.primaryColor,
+                            secondaryColor: preset.secondaryColor,
+                            bgColor: preset.bgColor,
+                            surfaceColor: preset.surfaceColor,
+                            textColor: preset.textColor,
+                            fontPreset: preset.fontPreset,
+                          }));
+                        }}
+                        className={`flex flex-col justify-between rounded-xl border p-3 text-left transition ${
+                          isCurrent
+                            ? "border-stone-950 bg-stone-50 ring-1 ring-stone-950"
+                            : "border-stone-200 hover:border-stone-400"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="h-4 w-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: preset.bgColor }}
+                          />
+                          <span
+                            className="h-4 w-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: preset.surfaceColor }}
+                          />
+                          <span
+                            className="h-4 w-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: preset.primaryColor }}
+                          />
+                        </div>
+                        <div className="mt-2.5">
+                          <p className="text-xs font-semibold text-stone-950">
+                            {preset.name}
+                          </p>
+                          <p className="text-[10px] text-stone-500">
+                            {preset.style}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Alternância Claro / Escuro */}
-              <div className="grid gap-4 sm:grid-cols-2">
+              {/* Modo Claro vs Escuro + Indicador WCAG */}
+              <div className="grid gap-4 border-t border-stone-100 pt-5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    Modo de Tema Base
-                  </label>
+                  <p className="mb-2 text-xs font-semibold text-stone-900">
+                    Polaridade do Tema
+                  </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => handleModeSwitch("dark")}
-                      className={`rounded-xl border py-2 text-xs font-bold ${
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                         form.themeMode === "dark"
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-700"
+                          ? "border-stone-950 bg-stone-950 text-white"
+                          : "border-stone-200 text-stone-700 hover:bg-stone-50"
                       }`}
                     >
-                      Tema Escuro
+                      Modo Escuro
                     </button>
                     <button
                       type="button"
                       onClick={() => handleModeSwitch("light")}
-                      className={`rounded-xl border py-2 text-xs font-bold ${
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                         form.themeMode === "light"
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-700"
+                          ? "border-stone-950 bg-stone-950 text-white"
+                          : "border-stone-200 text-stone-700 hover:bg-stone-50"
                       }`}
                     >
-                      Tema Claro
+                      Modo Claro
                     </button>
                   </div>
                 </div>
 
-                {/* Preset Tipografia */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                    Estilo de Tipografia
-                  </label>
-                  <select
-                    value={form.fontPreset}
-                    onChange={(e) =>
-                      updateField("fontPreset", e.target.value as FontPreset)
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="vintage">
-                      Clássica / Vintage (Playfair Serif)
-                    </option>
-                    <option value="modern">
-                      Moderna / Urbana (Space Grotesk)
-                    </option>
-                    <option value="minimal">Minimalista Clean (Inter)</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Seletores de Cores CSS Variables */}
-              <div>
-                <label className="mb-2 block text-xs font-bold text-slate-700">
-                  Paleta Customizada (CSS Variables do Tenant)
-                </label>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  {(
-                    [
-                      ["primaryColor", "Primária"],
-                      ["secondaryColor", "Secundária"],
-                      ["bgColor", "Fundo"],
-                      ["surfaceColor", "Superfície"],
-                      ["textColor", "Texto"],
-                    ] as const
-                  ).map(([field, label]) => (
-                    <div
-                      key={field}
-                      className="rounded-xl border border-slate-200 p-2.5"
+                <div className="rounded-xl border border-stone-200/80 bg-stone-50 p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-stone-800">
+                      Legibilidade (WCAG)
+                    </span>
+                    <Badge
+                      variant={
+                        textContrast.level === "LOW" ? "destructive" : "success"
+                      }
                     >
-                      <span className="block text-[11px] font-bold text-slate-500">
-                        {label}
-                      </span>
-                      <div className="mt-1.5 flex items-center gap-1.5">
-                        <input
-                          type="color"
-                          value={
-                            /^#[0-9A-Fa-f]{6}$/.test(form[field])
-                              ? form[field]
-                              : "#000000"
-                          }
-                          onChange={(e) => updateField(field, e.target.value)}
-                          className="h-7 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
-                        />
-                        <input
-                          type="text"
-                          value={form[field]}
-                          onChange={(e) => updateField(field, e.target.value)}
-                          className="w-full font-mono text-[11px] font-semibold uppercase outline-none"
-                        />
-                      </div>
-                    </div>
-                  ))}
+                      {textContrast.level === "LOW" ? (
+                        <AlertTriangle className="h-3 w-3" />
+                      ) : (
+                        <ShieldCheck className="h-3 w-3" />
+                      )}
+                      {textContrast.level} · {textContrast.ratio}:1
+                    </Badge>
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-stone-500">
+                    {textContrast.level === "LOW"
+                      ? "Atenção: contraste baixo entre fundo e texto. Ajuste as cores para facilitar a leitura."
+                      : "Ótima legibilidade garantida para celulares sob sol ou ambiente interno."}
+                  </p>
                 </div>
               </div>
 
-              {/* Upload / URL de Logo, Favicon e Banner */}
-              <div className="grid gap-4 sm:grid-cols-3">
+              {/* Pickers de Cor */}
+              <div className="grid gap-3 border-t border-stone-100 pt-5 sm:grid-cols-2">
                 {(
                   [
-                    ["logoUrl", "Logo da Loja"],
-                    ["faviconUrl", "Favicon"],
-                    ["bannerUrl", "Banner de Capa"],
+                    ["primaryColor", "Cor Principal (Botões & Destaque)"],
+                    ["bgColor", "Fundo da Página"],
+                    ["surfaceColor", "Superfície dos Cartões"],
+                    ["textColor", "Cor do Texto Principal"],
                   ] as const
-                ).map(([field, title]) => (
-                  <div
+                ).map(([field, label]) => (
+                  <label
                     key={field}
-                    className="rounded-2xl border border-slate-200 bg-slate-50 p-3"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-stone-200/80 px-3.5 py-2.5 text-xs"
                   >
-                    <label className="block text-xs font-bold text-slate-700">
-                      {title}
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="https://... ou envie arquivo"
-                      value={form[field]}
-                      onChange={(e) => updateField(field, e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]"
-                    />
-                    <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
-                      <Upload className="h-3 w-3" />
-                      Enviar imagem
+                    <span className="font-medium text-stone-700">{label}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] uppercase text-stone-500">
+                        {form[field]}
+                      </span>
                       <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleFileToDataUri(e, field)}
-                        className="hidden"
+                        type="color"
+                        value={form[field]}
+                        onChange={(e) => updateField(field, e.target.value)}
+                        className="h-8 w-8 cursor-pointer rounded-lg border border-stone-200 bg-transparent p-0.5"
                       />
-                    </label>
-                  </div>
+                    </div>
+                  </label>
                 ))}
+              </div>
+
+              {/* Tipografia */}
+              <div className="border-t border-stone-100 pt-5">
+                <p className="mb-2.5 text-xs font-semibold text-stone-900">
+                  Família Tipográfica
+                </p>
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  {[
+                    {
+                      id: "vintage" as const,
+                      name: "Clássica Editorial",
+                      sub: "Playfair Display + Jakarta",
+                    },
+                    {
+                      id: "modern" as const,
+                      name: "Urbana Contemporânea",
+                      sub: "Space Grotesk + Inter",
+                    },
+                    {
+                      id: "minimal" as const,
+                      name: "Clean Minimalista",
+                      sub: "Plus Jakarta + Inter",
+                    },
+                  ].map((font) => (
+                    <button
+                      key={font.id}
+                      type="button"
+                      onClick={() => updateField("fontPreset", font.id)}
+                      className={`rounded-xl border p-3.5 text-left transition ${
+                        form.fontPreset === font.id
+                          ? "border-stone-950 bg-stone-950 text-white"
+                          : "border-stone-200 text-stone-800 hover:bg-stone-50"
+                      }`}
+                    >
+                      <p className="text-xs font-semibold">{font.name}</p>
+                      <p
+                        className={`mt-0.5 text-[11px] ${
+                          form.fontPreset === font.id
+                            ? "text-stone-300"
+                            : "text-stone-500"
+                        }`}
+                      >
+                        {font.sub}
+                      </p>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}
 
-          {/* ABA 2: MARCA, CONTATO & HORÁRIOS */}
+          {/* ABA 2: MARCA & FOTOS */}
           {tab === "marca" && (
-            <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="animate-fade-in space-y-5 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-soft-sm">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
                     Nome da Barbearia
                   </label>
-                  <input
-                    type="text"
+                  <Input
                     value={form.tenantName}
                     onChange={(e) => updateField("tenantName", e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
-                    WhatsApp (Botão Flutuante & Confirmações)
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                    WhatsApp Comercial
                   </label>
-                  <input
-                    type="text"
+                  <Input
                     value={form.whatsapp}
                     onChange={(e) =>
                       updateField("whatsapp", formatWhatsAppBR(e.target.value))
                     }
-                    placeholder="(11) 99999-9999"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
-                  Slogan / Frase de Destaque
+                <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                  Slogan / Frase de Apresentação
                 </label>
-                <input
-                  type="text"
+                <Input
                   value={form.slogan}
                   onChange={(e) => updateField("slogan", e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  placeholder="Ex: Tradição clássica e corte sob medida."
                 />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Endereço Físico
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                    Endereço da Unidade
                   </label>
-                  <input
-                    type="text"
+                  <Input
                     value={form.address}
                     onChange={(e) => updateField("address", e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
                     Instagram
                   </label>
-                  <input
-                    type="text"
+                  <Input
                     value={form.instagram}
                     onChange={(e) => updateField("instagram", e.target.value)}
                     placeholder="@suabarbearia"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-stone-800">
                   Link do Google Maps
                 </label>
-                <input
-                  type="text"
+                <Input
                   value={form.googleMapsUrl}
                   onChange={(e) => updateField("googleMapsUrl", e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
                 />
               </div>
 
+              {/* Uploads Visuais */}
+              <div className="grid gap-4 border-t border-stone-100 pt-5 sm:grid-cols-2">
+                <div className="rounded-xl border border-stone-200/80 p-4">
+                  <p className="text-xs font-semibold text-stone-900">
+                    Logotipo (Quadrado)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-stone-500">
+                    Aparece no topo da vitrine e no cabeçalho do app.
+                  </p>
+                  <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100">
+                    <Upload className="h-3.5 w-3.5" />
+                    Enviar logotipo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileToDataUri(e, "logoUrl")}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="rounded-xl border border-stone-200/80 p-4">
+                  <p className="text-xs font-semibold text-stone-900">
+                    Foto de Capa (Hero 16:9)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-stone-500">
+                    Foto do ambiente da barbearia para primeira impressão.
+                  </p>
+                  <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100">
+                    <Upload className="h-3.5 w-3.5" />
+                    Enviar foto de capa
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileToDataUri(e, "bannerUrl")}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ABA 3: REGRAS OPERACIONAIS & ALAVANCAS */}
+          {tab === "regras" && (
+            <div className="animate-fade-in space-y-6 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-soft-sm">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                    Intervalo da Agenda
+                  </label>
+                  <select
+                    value={form.slotIntervalMin}
+                    onChange={(e) =>
+                      updateField("slotIntervalMin", Number(e.target.value))
+                    }
+                    className="h-11 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-stone-900"
+                  >
+                    {[15, 30, 45, 60].map((v) => (
+                      <option key={v} value={v}>
+                        A cada {v} minutos
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                    Antecedência Mínima (h)
+                  </label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={72}
+                    value={form.minAdvanceHours}
+                    onChange={(e) =>
+                      updateField("minAdvanceHours", Number(e.target.value))
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                    Prazo Cancelamento (h)
+                  </label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={72}
+                    value={form.cancelPolicyHours}
+                    onChange={(e) =>
+                      updateField("cancelPolicyHours", Number(e.target.value))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 border-t border-stone-100 pt-5 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                    Desconto Pix Online (%)
+                  </label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={50}
+                    value={form.onlineDiscountPercent}
+                    onChange={(e) =>
+                      updateField(
+                        "onlineDiscountPercent",
+                        Number(e.target.value)
+                      )
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                    Retenção Antifalta (%)
+                  </label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={form.noShowRetentionPercent}
+                    onChange={(e) =>
+                      updateField(
+                        "noShowRetentionPercent",
+                        Number(e.target.value)
+                      )
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-stone-800">
+                    Adicional Horário VIP (%)
+                  </label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={form.vipSlotMarkupPercent}
+                    onChange={(e) =>
+                      updateField(
+                        "vipSlotMarkupPercent",
+                        Number(e.target.value)
+                      )
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* Switches de Regras */}
+              <div className="space-y-3 border-t border-stone-100 pt-5">
+                {[
+                  {
+                    field: "vipSlotEnabled" as const,
+                    title: "Ativar precificação dinâmica de Horário VIP",
+                    desc: "Aplica acréscimo automático em horários de pico (almoço, fim de tarde e sábado).",
+                  },
+                  {
+                    field: "requireFullRegistration" as const,
+                    title: "Solicitar CPF no agendamento",
+                    desc: "Exibe campo obrigatório de CPF para emissão fiscal ou cadastro completo.",
+                  },
+                  {
+                    field: "requireDeposit" as const,
+                    title: "Exigir pagamento antecipado no Pix Online",
+                    desc: "Oculta a opção de pagar na barbearia e elimina faltas sem aviso.",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.field}
+                    className="flex items-center justify-between gap-4 rounded-xl border border-stone-200/80 p-4"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-stone-950">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-stone-500">
+                        {item.desc}
+                      </p>
+                    </div>
+                    <Switch
+                      checked={form[item.field]}
+                      onCheckedChange={(v) => updateField(item.field, v)}
+                      ariaLabel={item.title}
+                    />
+                  </div>
+                ))}
+              </div>
+
               {/* Horários por Dia da Semana */}
-              <div className="pt-2">
-                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                  Horários de Funcionamento por Dia
+              <div className="border-t border-stone-100 pt-5">
+                <p className="mb-3 text-xs font-semibold text-stone-900">
+                  Expediente Semanal
                 </p>
                 <div className="space-y-2">
                   {WEEKDAYS_PT.map(({ key, label }) => {
@@ -596,21 +873,20 @@ export function PersonalizationStudio({
                     return (
                       <div
                         key={key}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200/80 px-4 py-2.5 text-xs"
                       >
-                        <label className="flex items-center gap-2 font-bold">
-                          <input
-                            type="checkbox"
+                        <div className="flex items-center gap-3">
+                          <Switch
                             checked={day.enabled}
-                            onChange={(e) =>
-                              updateDaySchedule(key, {
-                                enabled: e.target.checked,
-                              })
+                            onCheckedChange={(v) =>
+                              updateDaySchedule(key, { enabled: v })
                             }
-                            className="h-4 w-4 rounded accent-slate-900"
+                            ariaLabel={`Abrir em ${label}`}
                           />
-                          <span>{label}</span>
-                        </label>
+                          <span className="w-28 font-medium text-stone-900">
+                            {label}
+                          </span>
+                        </div>
                         {day.enabled ? (
                           <div className="flex items-center gap-2">
                             <input
@@ -619,20 +895,24 @@ export function PersonalizationStudio({
                               onChange={(e) =>
                                 updateDaySchedule(key, { open: e.target.value })
                               }
-                              className="rounded-lg border border-slate-200 px-2 py-1"
+                              className="h-8 rounded-lg border border-stone-200 px-2 text-xs tabular-nums"
                             />
-                            <span>até</span>
+                            <span className="text-stone-400">até</span>
                             <input
                               type="time"
                               value={day.close}
                               onChange={(e) =>
-                                updateDaySchedule(key, { close: e.target.value })
+                                updateDaySchedule(key, {
+                                  close: e.target.value,
+                                })
                               }
-                              className="rounded-lg border border-slate-200 px-2 py-1"
+                              className="h-8 rounded-lg border border-stone-200 px-2 text-xs tabular-nums"
                             />
                           </div>
                         ) : (
-                          <span className="text-slate-400">Fechado</span>
+                          <span className="text-[11px] font-medium text-stone-400">
+                            Fechado
+                          </span>
                         )}
                       </div>
                     );
@@ -642,438 +922,288 @@ export function PersonalizationStudio({
             </div>
           )}
 
-          {/* ABA 3: REGRAS DE NEGÓCIO & ALAVANCAS DE RECEITA */}
-          {tab === "regras" && (
-            <div className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div>
-                <label className="mb-2 block text-xs font-bold text-slate-700">
-                  Grade de Intervalos da Agenda
-                </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {[15, 30, 45, 60].map((min) => (
-                    <button
-                      key={min}
-                      type="button"
-                      onClick={() => updateField("slotIntervalMin", min)}
-                      className={`rounded-xl border py-2.5 text-xs font-extrabold transition ${
-                        form.slotIntervalMin === min
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-700"
-                      }`}
-                    >
-                      {min} min
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Antecedência mínima para agendar (horas)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={72}
-                    value={form.minAdvanceHours}
-                    onChange={(e) =>
-                      updateField("minAdvanceHours", Number(e.target.value))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Política de cancelamento gratuito (horas antes)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={72}
-                    value={form.cancelPolicyHours}
-                    onChange={(e) =>
-                      updateField("cancelPolicyHours", Number(e.target.value))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              {/* Alavancas de Alta Performance */}
-              <div className="grid gap-4 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">
-                    Desconto Inteligente Pix Online (%)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={50}
-                    value={form.onlineDiscountPercent}
-                    onChange={(e) =>
-                      updateField(
-                        "onlineDiscountPercent",
-                        Number(e.target.value)
-                      )
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">
-                    Proteção Antifalta (% retido; resto vira crédito)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={form.noShowRetentionPercent}
-                    onChange={(e) =>
-                      updateField(
-                        "noShowRetentionPercent",
-                        Number(e.target.value)
-                      )
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <label className="flex items-center justify-between rounded-2xl border border-slate-200 p-3.5 text-xs">
-                  <div>
-                    <p className="font-bold text-slate-900">
-                      Ativar Horário VIP (Peak Pricing)
-                    </p>
-                    <p className="text-slate-500">
-                      Adiciona +{form.vipSlotMarkupPercent}% automaticamente em
-                      horários nobres (12h, após 18h e sábado de manhã).
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={form.vipSlotEnabled}
-                    onChange={(e) =>
-                      updateField("vipSlotEnabled", e.target.checked)
-                    }
-                    className="h-5 w-5 accent-slate-900"
-                  />
-                </label>
-
-                <label className="flex items-center justify-between rounded-2xl border border-slate-200 p-3.5 text-xs">
-                  <div>
-                    <p className="font-bold text-slate-900">
-                      Exigir cadastro completo com CPF no agendamento
-                    </p>
-                    <p className="text-slate-500">
-                      Quando desligado, pede apenas Nome + WhatsApp para conversão
-                      rápida.
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={form.requireFullRegistration}
-                    onChange={(e) =>
-                      updateField("requireFullRegistration", e.target.checked)
-                    }
-                    className="h-5 w-5 accent-slate-900"
-                  />
-                </label>
-
-                <label className="flex items-center justify-between rounded-2xl border border-slate-200 p-3.5 text-xs">
-                  <div>
-                    <p className="font-bold text-slate-900">
-                      Exigir pré-pagamento Pix Online para reservar
-                    </p>
-                    <p className="text-slate-500">
-                      Oculta a opção &quot;Pagar na Barbearia&quot; e zera faltas.
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={form.requireDeposit}
-                    onChange={(e) =>
-                      updateField("requireDeposit", e.target.checked)
-                    }
-                    className="h-5 w-5 accent-slate-900"
-                  />
-                </label>
-              </div>
-            </div>
-          )}
-
           {/* ABA 4: MÓDULOS DA VITRINE */}
           {tab === "modulos" && (
-            <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="animate-fade-in space-y-3 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-soft-sm">
               {(
                 [
                   [
                     "showSubscriptionClub",
-                    "Exibir Clube de Assinatura na Vitrine",
-                    "Mostra os planos mensais recorrentes na página pública.",
+                    "Clube de Assinatura na Vitrine",
+                    "Exibe aba dedicada com planos mensais recorrentes da unidade.",
                   ],
                   [
                     "showProducts",
-                    "Exibir Catálogo de Produtos em Loja",
-                    "Apresenta pomadas, óleos e itens de barbearia na vitrine.",
+                    "Boutique de Produtos",
+                    "Apresenta pomadas, óleos e itens de barbearia com reserva online.",
                   ],
                   [
                     "upsellEnabled",
-                    "Sugestão de Produto no Checkout (Upsell em 1 Toque)",
-                    "Oferece adicionar um produto complementar no Passo 4 do agendamento.",
+                    "Sugestão de Produto no Checkout (1 Toque)",
+                    "Oferece adicionar produto complementar antes de concluir a reserva.",
                   ],
                   [
                     "showLoyaltyCard",
-                    "Ativar Programa de Cartão Fidelidade Digital",
-                    "Exibe os 10 selos de fidelidade para retenção de clientes.",
+                    "Cartão Fidelidade Digital (10 Selos)",
+                    "Exibe progresso de selos e corte cortesia na área do cliente.",
                   ],
                 ] as const
               ).map(([field, title, desc]) => {
                 const lockedByPlan =
                   field === "showSubscriptionClub" && !planAllowsClub;
                 return (
-                  <label
+                  <div
                     key={field}
-                    className={`flex items-center justify-between rounded-2xl border border-slate-200 p-4 text-xs ${
-                      lockedByPlan
-                        ? "cursor-not-allowed bg-slate-50 opacity-75"
-                        : "cursor-pointer hover:bg-slate-50"
+                    className={`flex items-center justify-between gap-4 rounded-xl border border-stone-200/80 p-4 ${
+                      lockedByPlan ? "bg-stone-50 opacity-70" : ""
                     }`}
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="font-bold text-slate-900">{title}</p>
+                        <p className="text-xs font-semibold text-stone-950">
+                          {title}
+                        </p>
                         {lockedByPlan && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                            Plano Premium
-                          </span>
+                          <Badge variant="warning">Plano Premium</Badge>
                         )}
                       </div>
-                      <p className="mt-0.5 text-slate-500">{desc}</p>
+                      <p className="mt-0.5 text-[11px] text-stone-500">
+                        {desc}
+                      </p>
                     </div>
-                    <input
-                      type="checkbox"
+                    <Switch
                       disabled={lockedByPlan}
                       checked={lockedByPlan ? false : form[field]}
-                      onChange={(e) => updateField(field, e.target.checked)}
-                      className="h-5 w-5 accent-slate-900 disabled:opacity-40"
+                      onCheckedChange={(v) => updateField(field, v)}
+                      ariaLabel={title}
                     />
-                  </label>
+                  </div>
                 );
               })}
             </div>
           )}
         </div>
 
-        {/* Coluna Direita: LIVE PREVIEW SPLIT-SCREEN EM TEMPO REAL */}
+        {/* COLUNA DIREITA: LIVE PREVIEW REALISTA */}
         <div className="lg:col-span-5">
-          <div className="sticky top-6 rounded-3xl border border-slate-200 bg-slate-900 p-4 text-white shadow-xl">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-amber-400">
-                ● Live Preview • /{slug}
-              </span>
-              <div className="inline-flex rounded-xl bg-slate-800 p-1">
+          <div className="sticky top-6 rounded-3xl border border-stone-800 bg-stone-950 p-4 text-white shadow-2xl">
+            <div className="mb-3 flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-300">
+                  Pré-visualização · /{slug}
+                </span>
+              </div>
+              <div className="inline-flex rounded-xl bg-white/10 p-1">
                 <button
                   type="button"
                   onClick={() => setPreviewDevice("mobile")}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                     previewDevice === "mobile"
-                      ? "bg-white text-slate-900"
-                      : "text-slate-300"
+                      ? "bg-white text-stone-950"
+                      : "text-stone-300 hover:text-white"
                   }`}
                 >
                   <Smartphone className="h-3 w-3" />
-                  Mobile
+                  Celular
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewDevice("desktop")}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                     previewDevice === "desktop"
-                      ? "bg-white text-slate-900"
-                      : "text-slate-300"
+                      ? "bg-white text-stone-950"
+                      : "text-stone-300 hover:text-white"
                   }`}
                 >
                   <Monitor className="h-3 w-3" />
-                  Wide
+                  Desktop
                 </button>
               </div>
             </div>
 
-            {/* Mockup Dinâmico com CSS Variables Reais */}
             <div
-              className={`mx-auto overflow-hidden rounded-[28px] border-4 border-slate-800 shadow-2xl transition-all ${
-                previewDevice === "mobile" ? "max-w-[360px]" : "w-full"
+              className={`mx-auto overflow-hidden rounded-[28px] border-[6px] border-stone-800 shadow-2xl transition-all duration-300 ${
+                previewDevice === "mobile" ? "max-w-[350px]" : "w-full"
               }`}
             >
               <div
                 style={previewCssVars}
-                className="relative max-h-[600px] overflow-y-auto bg-wl-bg pb-16 text-wl-text font-body"
+                className="relative max-h-[620px] overflow-y-auto bg-wl-bg pb-16 text-wl-text font-body"
               >
-                {/* Header Mockup */}
-                <div className="flex items-center justify-between border-b border-wl-border bg-wl-surface px-4 py-3">
-                  <div className="flex items-center gap-2.5">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-wl-border bg-wl-bg/90 px-4 py-3 backdrop-blur-md">
+                  <div className="flex items-center gap-2">
                     {form.logoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={form.logoUrl}
                         alt="Logo"
-                        className="h-8 w-8 rounded-xl object-cover"
+                        className="h-7 w-7 rounded-lg object-cover"
                       />
                     ) : (
-                      <div
-                        className="flex h-8 w-8 items-center justify-center rounded-xl font-heading text-sm font-bold"
-                        style={{
-                          backgroundColor: "var(--wl-primary)",
-                          color: "var(--wl-primary-fg)",
-                        }}
-                      >
+                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-wl-primary font-heading text-xs font-bold text-wl-primary-fg">
                         {form.tenantName.slice(0, 1) || "B"}
                       </div>
                     )}
-                    <div>
-                      <p className="font-heading text-xs font-bold leading-tight">
-                        {form.tenantName || "Sua Barbearia"}
-                      </p>
-                      <p className="text-[10px] text-wl-muted">
-                        Grade {form.slotIntervalMin} min
-                      </p>
-                    </div>
+                    <p className="font-heading text-xs font-semibold leading-tight">
+                      {form.tenantName || "Sua Barbearia"}
+                    </p>
                   </div>
-                  <span className="rounded-lg border border-wl-border px-2 py-1 text-[10px] font-semibold">
+                  <span className="rounded-lg border border-wl-border bg-wl-surface px-2 py-1 text-[10px] font-semibold">
                     Minha Conta
                   </span>
                 </div>
 
-                {/* Banner & Hero */}
-                <div className="p-3.5">
-                  <div className="overflow-hidden rounded-2xl border border-wl-border bg-wl-surface">
+                {/* Hero Fotográfico */}
+                <div className="relative">
+                  <div className="relative h-32 w-full overflow-hidden bg-wl-surface">
                     {form.bannerUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={form.bannerUrl}
-                        alt="Banner"
-                        className="h-24 w-full object-cover"
+                        alt="Capa"
+                        className="h-full w-full object-cover"
                       />
                     )}
-                    <div className="p-4">
-                      <div className="flex flex-wrap gap-1.5">
-                        <span
-                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
-                          style={{
-                            backgroundColor: "var(--wl-primary)",
-                            color: "var(--wl-primary-fg)",
-                          }}
-                        >
-                          <Sparkles className="h-2.5 w-2.5" />
-                          Hora Marcada
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          "linear-gradient(180deg, rgba(0,0,0,0.15) 0%, var(--wl-bg) 100%)",
+                      }}
+                    />
+                  </div>
+                  <div className="relative -mt-10 px-4">
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[9px] font-medium text-white backdrop-blur">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        Aberto agora
+                      </span>
+                      {form.onlineDiscountPercent > 0 && (
+                        <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-semibold text-emerald-400">
+                          -{form.onlineDiscountPercent}% Pix
                         </span>
-                        {form.onlineDiscountPercent > 0 && (
-                          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-500">
-                            -{form.onlineDiscountPercent}% Pix
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className="mt-2.5 font-heading text-base font-bold leading-snug">
-                        {form.slogan || "Estilo e precisão em cada detalhe."}
-                      </h3>
-
+                      )}
+                    </div>
+                    <h3 className="mt-2 font-heading text-lg font-semibold leading-tight">
+                      {form.tenantName || "Sua Barbearia"}
+                    </h3>
+                    <p className="mt-1 text-[11px] leading-relaxed text-wl-muted">
+                      {form.slogan || "Estilo e precisão em cada atendimento."}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-wl-muted">
                       {form.address && (
-                        <p className="mt-2 flex items-center gap-1 text-[10px] text-wl-muted">
-                          <MapPin
-                            className="h-3 w-3 shrink-0"
-                            style={{ color: "var(--wl-primary)" }}
-                          />
+                        <span className="flex items-center gap-1 truncate">
+                          <MapPin className="h-3 w-3 shrink-0 text-wl-primary" />
                           <span className="truncate">{form.address}</span>
-                        </p>
+                        </span>
                       )}
                       {form.instagram && (
-                        <p className="mt-1 flex items-center gap-1 text-[10px] text-wl-muted">
-                          <Instagram className="h-3 w-3 shrink-0" />
-                          <span>{form.instagram}</span>
-                        </p>
+                        <span className="flex items-center gap-1">
+                          <Instagram className="h-3 w-3 text-wl-primary" />
+                          {form.instagram}
+                        </span>
                       )}
                     </div>
                   </div>
+                </div>
 
-                  {/* Card Serviço Preview */}
-                  <div className="mt-3 rounded-2xl border border-wl-border bg-wl-surface p-3.5">
-                    <p className="font-heading text-xs font-bold">
-                      Agendar Horário (4 Passos)
-                    </p>
-                    <div className="mt-2 flex items-center justify-between rounded-xl border border-wl-border bg-wl-bg p-2.5">
+                {/* Abas Preview */}
+                <div className="mt-4 flex gap-1.5 border-y border-wl-border px-4 py-2.5 text-[10px] font-semibold">
+                  <span className="rounded-lg bg-wl-primary px-2.5 py-1 text-wl-primary-fg">
+                    Agendar
+                  </span>
+                  {form.showSubscriptionClub && planAllowsClub && (
+                    <span className="rounded-lg border border-wl-border bg-wl-surface px-2.5 py-1 text-wl-muted">
+                      Clube
+                    </span>
+                  )}
+                  {form.showProducts && (
+                    <span className="rounded-lg border border-wl-border bg-wl-surface px-2.5 py-1 text-wl-muted">
+                      Produtos
+                    </span>
+                  )}
+                  <span className="rounded-lg border border-wl-border bg-wl-surface px-2.5 py-1 text-wl-muted">
+                    Equipe
+                  </span>
+                </div>
+
+                {/* Serviços Preview */}
+                <div className="space-y-2.5 p-4">
+                  <p className="font-heading text-xs font-semibold">
+                    Escolha os serviços
+                  </p>
+                  {sampleServices.map((svc, idx) => (
+                    <div
+                      key={svc.name}
+                      className={`flex items-center justify-between rounded-xl border p-3 ${
+                        idx === 0
+                          ? "border-wl-primary bg-wl-primary-soft"
+                          : "border-wl-border bg-wl-surface"
+                      }`}
+                    >
                       <div>
-                        <p className="font-heading text-xs font-bold">
-                          {sampleService.name}
+                        <p className="font-heading text-xs font-semibold">
+                          {svc.name}
                         </p>
-                        <p
-                          className="text-[11px] font-extrabold"
-                          style={{ color: "var(--wl-primary)" }}
-                        >
-                          {formatCurrencyBRL(sampleService.priceCents)} •{" "}
-                          {sampleService.durationMin} min
+                        <p className="mt-0.5 flex items-center gap-2 text-[10px] tabular-nums">
+                          <span className="font-semibold text-wl-primary">
+                            {formatCurrencyBRL(svc.priceCents)}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 text-wl-muted">
+                            <Clock className="h-2.5 w-2.5" />
+                            {svc.durationMin} min
+                          </span>
                         </p>
                       </div>
                       <span
-                        className="rounded-lg px-2.5 py-1 text-[10px] font-extrabold"
-                        style={{
-                          backgroundColor: "var(--wl-primary)",
-                          color: "var(--wl-primary-fg)",
-                        }}
+                        className={`flex h-6 w-6 items-center justify-center rounded-lg text-[10px] font-bold ${
+                          idx === 0
+                            ? "bg-wl-primary text-wl-primary-fg"
+                            : "border border-wl-border text-wl-muted"
+                        }`}
                       >
-                        Agendar
+                        {idx === 0 ? <Check className="h-3 w-3" /> : "+"}
                       </span>
                     </div>
-                  </div>
+                  ))}
 
-                  {/* Módulos Ativos Preview */}
-                  <div className="mt-3 space-y-2">
+                  {/* Módulos ativos */}
+                  <div className="grid grid-cols-2 gap-2 pt-1">
                     {form.showSubscriptionClub && planAllowsClub && (
-                      <div className="flex items-center gap-2 rounded-xl border border-wl-border bg-wl-surface p-2.5 text-[11px]">
-                        <Crown
-                          className="h-4 w-4 shrink-0"
-                          style={{ color: "var(--wl-primary)" }}
-                        />
-                        <span className="font-heading font-bold">
-                          Clube de Assinatura Ativo
-                        </span>
+                      <div className="flex items-center gap-2 rounded-xl border border-wl-border bg-wl-surface p-2.5 text-[10px] font-semibold">
+                        <Crown className="h-3.5 w-3.5 text-wl-primary" />
+                        Clube Ativo
                       </div>
                     )}
                     {form.showLoyaltyCard && (
-                      <div className="flex items-center gap-2 rounded-xl border border-wl-border bg-wl-surface p-2.5 text-[11px]">
-                        <Award
-                          className="h-4 w-4 shrink-0"
-                          style={{ color: "var(--wl-primary)" }}
-                        />
-                        <span className="font-heading font-bold">
-                          Cartão Fidelidade Digital (10 selos)
-                        </span>
+                      <div className="flex items-center gap-2 rounded-xl border border-wl-border bg-wl-surface p-2.5 text-[10px] font-semibold">
+                        <Award className="h-3.5 w-3.5 text-wl-primary" />
+                        Fidelidade
                       </div>
                     )}
                     {form.showProducts && (
-                      <div className="flex items-center gap-2 rounded-xl border border-wl-border bg-wl-surface p-2.5 text-[11px]">
-                        <ShoppingBag
-                          className="h-4 w-4 shrink-0"
-                          style={{ color: "var(--wl-primary)" }}
-                        />
-                        <span className="font-heading font-bold">
-                          Vitrine de Produtos{" "}
-                          {form.upsellEnabled ? "+ Upsell Checkout" : ""}
-                        </span>
+                      <div className="flex items-center gap-2 rounded-xl border border-wl-border bg-wl-surface p-2.5 text-[10px] font-semibold">
+                        <ShoppingBag className="h-3.5 w-3.5 text-wl-primary" />
+                        Boutique
                       </div>
                     )}
                   </div>
                 </div>
 
-                {/* Floating WhatsApp Preview */}
-                {form.whatsapp && (
-                  <div className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1.5 text-[10px] font-bold text-white shadow">
-                    <MessageCircle className="h-3 w-3" />
-                    WhatsApp
+                {/* Sticky Bottom Bar Preview */}
+                <div className="sticky bottom-0 flex items-center justify-between border-t border-wl-border bg-wl-surface/95 px-4 py-2.5 backdrop-blur-md">
+                  <div>
+                    <p className="text-[9px] text-wl-muted">1 serviço · 45 min</p>
+                    <p className="text-xs font-bold tabular-nums text-wl-primary">
+                      {formatCurrencyBRL(sampleServices[0]?.priceCents || 7500)}
+                    </p>
                   </div>
-                )}
+                  <span className="rounded-xl bg-wl-primary px-3 py-1.5 text-[10px] font-semibold text-wl-primary-fg">
+                    Continuar →
+                  </span>
+                </div>
               </div>
             </div>
           </div>

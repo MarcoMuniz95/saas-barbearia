@@ -1,55 +1,55 @@
 "use client";
 
 import * as React from "react";
-import { Shield, Scissors, User, Crown, ChevronUp, LogOut } from "lucide-react";
+import { Shield, Scissors, User, Crown, LogOut, SlidersHorizontal, X } from "lucide-react";
 import type { SessionPayload } from "@/lib/auth/session";
 import { formatRolePT } from "@/lib/formatters/br";
 
 const DEMO_ACCOUNTS = [
   {
-    label: "1. Super Admin (Dono do SaaS)",
+    label: "Super Admin — Gestão da Plataforma",
     email: "superadmin@barbersaas.com.br",
     redirectTo: "/super-admin",
-    badge: "Global",
+    badge: "Plataforma",
     icon: Crown,
   },
   {
-    label: "2. Admin — Barbearia Vintage",
+    label: "Admin — Barbearia Vintage 1920",
     email: "dono@barbeariavintage.com.br",
     redirectTo: "/barbearia-vintage/admin",
     badge: "Vintage",
     icon: Shield,
   },
   {
-    label: "3. Barbeiro — Mestre Rafael",
+    label: "Barbeiro — Mestre Rafael",
     email: "rafael@barbeariavintage.com.br",
     redirectTo: "/barbearia-vintage/barbeiro",
     badge: "Vintage",
     icon: Scissors,
   },
   {
-    label: "4. Cliente — Gabriel Silveira",
+    label: "Cliente — Gabriel Silveira",
     email: "cliente@barbeariavintage.com.br",
     redirectTo: "/barbearia-vintage",
     badge: "Vintage",
     icon: User,
   },
   {
-    label: "2. Admin — Corte Urbano",
+    label: "Admin — Corte Urbano Studio",
     email: "dono@corteurbano.com.br",
     redirectTo: "/corte-urbano/admin",
     badge: "Urbano",
     icon: Shield,
   },
   {
-    label: "3. Barbeiro — Lucas Martins",
+    label: "Barbeiro — Lucas Martins",
     email: "lucas@corteurbano.com.br",
     redirectTo: "/corte-urbano/barbeiro",
     badge: "Urbano",
     icon: Scissors,
   },
   {
-    label: "4. Cliente — Pedro Henrique",
+    label: "Cliente — Pedro Henrique",
     email: "cliente@corteurbano.com.br",
     redirectTo: "/corte-urbano",
     badge: "Urbano",
@@ -60,35 +60,58 @@ const DEMO_ACCOUNTS = [
 export function DevRoleSwitcher({ session }: { session: SessionPayload | null }) {
   const [open, setOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   return (
-    <div className="fixed bottom-16 left-4 z-50 font-sans">
+    <div className="fixed right-0 top-1/2 z-40 -translate-y-1/2 font-sans">
       {open && (
-        <div className="mb-2 w-80 rounded-2xl border border-slate-800 bg-slate-950/95 p-3 text-white shadow-2xl backdrop-blur-md">
-          <div className="mb-2 flex items-center justify-between border-b border-slate-800 pb-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                Dev Switcher (4 Perfis RBAC)
+        <div className="animate-scale-in fixed right-3 top-1/2 z-50 w-80 max-w-[calc(100vw-24px)] -translate-y-1/2 rounded-2xl border border-stone-800 bg-stone-950/95 p-3.5 text-white shadow-2xl backdrop-blur-xl">
+          <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2.5">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+                Modo Demonstração
               </p>
-              <p className="text-[11px] text-slate-400">
+              <p className="truncate text-[11px] text-stone-400">
                 {session
-                  ? `Logado: ${session.name} (${formatRolePT(session.role)})`
-                  : "Visitante não autenticado"}
+                  ? `${session.name} · ${formatRolePT(session.role)}`
+                  : "Visitante (não autenticado)"}
               </p>
             </div>
-            {session && (
-              <form action="/api/auth/logout" method="POST">
-                <button
-                  type="submit"
-                  title="Sair"
-                  className="rounded-lg bg-slate-800 p-1.5 text-slate-300 hover:bg-red-500/20 hover:text-red-400"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
-              </form>
-            )}
+            <div className="flex items-center gap-1">
+              {session && (
+                <form action="/api/auth/logout" method="POST">
+                  <button
+                    type="submit"
+                    title="Encerrar sessão"
+                    className="rounded-lg p-1.5 text-stone-400 transition hover:bg-red-500/15 hover:text-red-400"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Fechar alternador"
+                className="rounded-lg p-1.5 text-stone-400 transition hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
-          <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
+          <div className="max-h-72 space-y-1 overflow-y-auto pr-0.5">
             {DEMO_ACCOUNTS.map((acc) => {
               const Icon = acc.icon;
               const isCurrent = session?.email === acc.email;
@@ -100,15 +123,15 @@ export function DevRoleSwitcher({ session }: { session: SessionPayload | null })
                     type="submit"
                     className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition ${
                       isCurrent
-                        ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40"
-                        : "text-slate-200 hover:bg-slate-800/80"
+                        ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40"
+                        : "text-stone-200 hover:bg-white/10"
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">
                       <Icon className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                       <span className="truncate font-medium">{acc.label}</span>
                     </span>
-                    <span className="ml-2 shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                    <span className="ml-2 shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] text-stone-300">
                       {acc.badge}
                     </span>
                   </button>
@@ -116,24 +139,24 @@ export function DevRoleSwitcher({ session }: { session: SessionPayload | null })
               );
             })}
           </div>
+          <p className="mt-2.5 border-t border-white/10 pt-2 text-[10px] text-stone-500">
+            Atalho: Ctrl + Shift + D para abrir ou fechar
+          </p>
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-950/90 px-3.5 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur hover:bg-slate-900"
-      >
-        <span className="h-2 w-2 rounded-full bg-emerald-400" />
-        <span>
-          {session ? formatRolePT(session.role) : "Trocar Perfil Demo"}
-        </span>
-        <ChevronUp
-          className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
-            open ? "rotate-180" : ""
-          }`}
-        />
-      </button>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          title="Alternar perfil de demonstração (Ctrl+Shift+D)"
+          aria-label="Alternar perfil de demonstração"
+          className="flex h-10 items-center gap-1.5 rounded-l-xl border border-r-0 border-white/15 bg-stone-950/80 px-2.5 text-[11px] font-medium text-stone-200 shadow-lg backdrop-blur-md transition hover:bg-stone-950 hover:text-white"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
+          <span className="hidden xl:inline">Demo</span>
+        </button>
+      )}
     </div>
   );
 }

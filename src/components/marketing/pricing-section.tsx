@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Sparkles } from "lucide-react";
 import type { SaasPlanFeatures } from "@/lib/db/schema";
 import { formatCurrencyBRL } from "@/lib/formatters/br";
+import { Switch } from "@/components/ui/switch";
 
 interface PlanItem {
   id: string;
@@ -23,25 +24,26 @@ export function PricingSection({ plans }: { plans: PlanItem[] }) {
   return (
     <section id="precos" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
       <div className="mx-auto max-w-2xl text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5C531]/25 px-3.5 py-1 text-xs font-bold text-[#111111]">
-          Transparência total • Zero taxa no balcão
-        </span>
-        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl">
-          Planos que se pagam na primeira semana.
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">
+          Planos e Preços
+        </p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-stone-950 sm:text-4xl">
+          Planos transparentes, sem taxa sobre seus atendimentos no balcão.
         </h2>
-        <p className="mt-2 text-sm text-stone-600">
-          7 dias grátis sem cartão de crédito. Cancele em 2 cliques quando quiser.
+        <p className="mt-3 text-sm text-stone-600">
+          7 dias grátis sem cartão de crédito. Mude de plano ou cancele quando
+          quiser.
         </p>
 
-        {/* Toggle Mensal vs Anual (-20%) */}
-        <div className="mt-6 inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white p-1 shadow-sm">
+        {/* Toggle Mensal vs Anual */}
+        <div className="mt-7 inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white p-1 shadow-soft-sm">
           <button
             type="button"
             onClick={() => setAnnual(false)}
-            className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+            className={`rounded-full px-5 py-2 text-xs font-semibold transition ${
               !annual
-                ? "bg-[#111111] text-white"
-                : "text-stone-600 hover:text-[#111111]"
+                ? "bg-stone-950 text-white"
+                : "text-stone-600 hover:text-stone-950"
             }`}
           >
             Mensal
@@ -49,33 +51,32 @@ export function PricingSection({ plans }: { plans: PlanItem[] }) {
           <button
             type="button"
             onClick={() => setAnnual(true)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold transition ${
               annual
-                ? "bg-[#111111] text-white"
-                : "text-stone-600 hover:text-[#111111]"
+                ? "bg-stone-950 text-white"
+                : "text-stone-600 hover:text-stone-950"
             }`}
           >
             Anual
-            <span className="rounded-full bg-[#F5C531] px-2 py-0.5 text-[10px] font-extrabold text-[#111111]">
+            <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-stone-950">
               -20%
             </span>
           </button>
         </div>
 
-        {/* Toggle Add-on White-Label */}
-        <div className="mt-4 flex justify-center">
-          <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-stone-200 bg-[#F7F6F2] px-4 py-2 text-xs font-medium text-stone-700">
-            <input
-              type="checkbox"
+        {/* Add-on Switch */}
+        <div className="mt-5 flex justify-center">
+          <div className="inline-flex items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-left text-xs text-stone-700 shadow-soft-sm">
+            <Switch
               checked={whiteLabelAppAddon}
-              onChange={(e) => setWhiteLabelAppAddon(e.target.checked)}
-              className="h-4 w-4 rounded accent-[#111111]"
+              onCheckedChange={setWhiteLabelAppAddon}
+              ariaLabel="Incluir domínio próprio nos planos iniciais"
             />
             <span>
-              Incluir Add-on <strong>Domínio & App com sua Marca</strong> (+R$ 49,00/mês
-              nos planos iniciais • incluso no Premium)
+              Incluir <strong className="text-stone-950">Domínio Próprio</strong>{" "}
+              nos planos iniciais (+R$ 49/mês · já incluso no Premium)
             </span>
-          </label>
+          </div>
         </div>
       </div>
 
@@ -94,22 +95,22 @@ export function PricingSection({ plans }: { plans: PlanItem[] }) {
               key={plan.id}
               className={`flex flex-col justify-between rounded-3xl border p-7 transition ${
                 isFeatured
-                  ? "border-[#111111] bg-[#111111] text-white shadow-2xl"
-                  : "border-stone-200 bg-white text-[#111111] shadow-sm"
+                  ? "border-stone-950 bg-stone-950 text-white shadow-soft-lg"
+                  : "border-stone-200/90 bg-white text-stone-950 shadow-soft-sm"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xl font-extrabold">{plan.name}</h3>
+                  <h3 className="text-lg font-semibold">{plan.name}</h3>
                   {isFeatured && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F5C531] px-3 py-1 text-[11px] font-extrabold text-[#111111]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-semibold text-stone-950">
                       <Sparkles className="h-3 w-3" />
-                      Tudo Incluso
+                      Mais completo
                     </span>
                   )}
                 </div>
                 <p
-                  className={`mt-1.5 text-xs ${
+                  className={`mt-1.5 text-xs leading-relaxed ${
                     isFeatured ? "text-stone-300" : "text-stone-500"
                   }`}
                 >
@@ -117,7 +118,7 @@ export function PricingSection({ plans }: { plans: PlanItem[] }) {
                 </p>
 
                 <div className="mt-6 flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold tracking-tight">
+                  <span className="text-4xl font-bold tracking-tight tabular-nums">
                     {formatCurrencyBRL(displayPrice)}
                   </span>
                   <span
@@ -130,84 +131,87 @@ export function PricingSection({ plans }: { plans: PlanItem[] }) {
                 </div>
                 {annual && (
                   <p
-                    className={`mt-1 text-[11px] ${
-                      isFeatured ? "text-[#F5C531]" : "text-emerald-700"
+                    className={`mt-1 text-[11px] font-medium tabular-nums ${
+                      isFeatured ? "text-amber-300" : "text-emerald-700"
                     }`}
                   >
-                    Economia anual de{" "}
-                    {formatCurrencyBRL((plan.priceCents - basePrice) * 12)}
+                    Economia de{" "}
+                    {formatCurrencyBRL((plan.priceCents - basePrice) * 12)} por
+                    ano
                   </p>
                 )}
 
                 <ul
-                  className={`mt-6 space-y-2.5 text-xs ${
-                    isFeatured ? "text-stone-200" : "text-stone-700"
+                  className={`mt-6 space-y-2.5 border-t pt-6 text-xs ${
+                    isFeatured
+                      ? "border-white/10 text-stone-200"
+                      : "border-stone-100 text-stone-700"
                   }`}
                 >
-                  <li className="flex items-center gap-2">
+                  <li className="flex items-center gap-2.5">
                     <Check
                       className={`h-4 w-4 shrink-0 ${
-                        isFeatured ? "text-[#F5C531]" : "text-emerald-600"
+                        isFeatured ? "text-amber-400" : "text-emerald-600"
                       }`}
                     />
                     {plan.maxBarbers >= 999
                       ? "Profissionais ilimitados"
                       : `Até ${plan.maxBarbers} profissionais na agenda`}
                   </li>
-                  <li className="flex items-center gap-2">
+                  <li className="flex items-center gap-2.5">
                     <Check
                       className={`h-4 w-4 shrink-0 ${
-                        isFeatured ? "text-[#F5C531]" : "text-emerald-600"
+                        isFeatured ? "text-amber-400" : "text-emerald-600"
                       }`}
                     />
-                    Link de Agendamento 24h & White-Label Dinâmico
+                    Vitrine de agendamento 24h com a sua marca
                   </li>
-                  <li className="flex items-center gap-2">
+                  <li className="flex items-center gap-2.5">
                     <Check
                       className={`h-4 w-4 shrink-0 ${
-                        isFeatured ? "text-[#F5C531]" : "text-emerald-600"
+                        isFeatured ? "text-amber-400" : "text-emerald-600"
                       }`}
                     />
-                    Desconto Pix Online & Proteção Antifalta
+                    Desconto Pix Online e Proteção Antifalta
                   </li>
                   {plan.features.financialModule && (
-                    <li className="flex items-center gap-2">
+                    <li className="flex items-center gap-2.5">
                       <Check
                         className={`h-4 w-4 shrink-0 ${
-                          isFeatured ? "text-[#F5C531]" : "text-emerald-600"
+                          isFeatured ? "text-amber-400" : "text-emerald-600"
                         }`}
                       />
-                      Caixa em 2 Toques & Comissão Avulso vs. Clube
+                      Agenda visual, caixa e comissões em tempo real
                     </li>
                   )}
                   {plan.features.loyaltyCard && (
-                    <li className="flex items-center gap-2">
+                    <li className="flex items-center gap-2.5">
                       <Check
                         className={`h-4 w-4 shrink-0 ${
-                          isFeatured ? "text-[#F5C531]" : "text-emerald-600"
+                          isFeatured ? "text-amber-400" : "text-emerald-600"
                         }`}
                       />
-                      Cartão Fidelidade Digital & Alerta de Sumidos
+                      Cartão Fidelidade Digital e reativação de ausentes
                     </li>
                   )}
                   {plan.features.subscriptionClub && (
-                    <li className="flex items-center gap-2">
+                    <li className="flex items-center gap-2.5">
                       <Check
                         className={`h-4 w-4 shrink-0 ${
-                          isFeatured ? "text-[#F5C531]" : "text-emerald-600"
+                          isFeatured ? "text-amber-400" : "text-emerald-600"
                         }`}
                       />
-                      Clube de Assinatura + Horário VIP + Upsell Checkout
+                      Clube de Assinatura, Horário VIP e Upsell no checkout
                     </li>
                   )}
                   {(plan.features.customDomain || whiteLabelAppAddon) && (
-                    <li className="flex items-center gap-2">
+                    <li className="flex items-center gap-2.5">
                       <Check
                         className={`h-4 w-4 shrink-0 ${
-                          isFeatured ? "text-[#F5C531]" : "text-emerald-600"
+                          isFeatured ? "text-amber-400" : "text-emerald-600"
                         }`}
                       />
-                      Domínio Próprio & Marca 100% Exclusiva
+                      Domínio próprio e marca 100% exclusiva
                     </li>
                   )}
                 </ul>
@@ -215,13 +219,13 @@ export function PricingSection({ plans }: { plans: PlanItem[] }) {
 
               <Link
                 href="/login"
-                className={`mt-8 inline-flex w-full items-center justify-center rounded-full px-5 py-3 text-xs font-extrabold transition ${
+                className={`mt-8 inline-flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold transition ${
                   isFeatured
-                    ? "bg-[#F5C531] text-[#111111] hover:bg-[#eab822]"
-                    : "bg-[#111111] text-white hover:bg-stone-800"
+                    ? "bg-amber-400 text-stone-950 hover:bg-amber-300"
+                    : "bg-stone-950 text-white hover:bg-stone-800"
                 }`}
               >
-                Começar Teste Grátis
+                Começar teste grátis
               </Link>
             </div>
           );

@@ -107,11 +107,11 @@ export async function seedDatabaseIfEmpty(
       ])
       .returning();
 
-    // 2. Super Admin do SaaS
+    // 2. Super Admin da plataforma
     await tx.insert(users).values({
       tenantId: null,
       role: "SUPER_ADMIN",
-      name: "Carlos Mendes (CEO BarberSaaS)",
+      name: "Carlos Mendes",
       email: "superadmin@barbersaas.com.br",
       whatsapp: "11999990000",
       cpf: "12345678901",
@@ -137,11 +137,12 @@ export async function seedDatabaseIfEmpty(
 
     await tx.insert(tenantSettings).values({
       tenantId: vintageTenant.id,
+      bannerUrl: "/images/vintage-banner.jpg",
       themeMode: "dark",
       primaryColor: "#D4AF37",
       secondaryColor: "#B45309",
       bgColor: "#0C0B09",
-      surfaceColor: "#171512",
+      surfaceColor: "#161411",
       textColor: "#FAFAF9",
       fontPreset: "vintage",
       slogan: "Tradição clássica, navalha afiada e experiência executiva desde 1920.",
@@ -228,7 +229,7 @@ export async function seedDatabaseIfEmpty(
     void vintageOwner;
     void vintageClientInactive;
 
-    const [vBarber1, vBarber2] = await tx
+    const [vBarber1, vBarber2, vBarber3] = await tx
       .insert(barbers)
       .values([
         {
@@ -237,6 +238,7 @@ export async function seedDatabaseIfEmpty(
           name: "Mestre Rafael Costa",
           specialty: "Cortes Clássicos & Barba na Toalha Quente",
           bio: "15 anos de experiência em visagismo masculino e navalha tradicional.",
+          avatarUrl: "/images/barber-rafael.jpg",
           commissionType: "PERCENT",
           commissionValue: 50,
           workingHours: vintageHours,
@@ -247,6 +249,7 @@ export async function seedDatabaseIfEmpty(
           name: "Mateus Ferraz",
           specialty: "Tesoura Executiva & Camuflagem",
           bio: "Especialista em acabamento clássico para executivos e noivos.",
+          avatarUrl: "/images/barber-mateus.jpg",
           commissionType: "PERCENT",
           commissionValue: 45,
           workingHours: vintageHours,
@@ -257,6 +260,7 @@ export async function seedDatabaseIfEmpty(
           name: "Eduardo Nogueira",
           specialty: "Barboterapia & Massagem Facial",
           bio: "Referência em ritual completo de barba com óleos essenciais.",
+          avatarUrl: "/images/barber-eduardo.jpg",
           commissionType: "FIXED",
           commissionValue: 3500,
           workingHours: vintageHours,
@@ -316,18 +320,20 @@ export async function seedDatabaseIfEmpty(
       {
         tenantId: vintageTenant.id,
         name: "Pomada Matte Vintage 120g",
-        description: "Alta fixação com efeito seco natural.",
+        description: "Alta fixação com efeito seco natural e acabamento limpo.",
         priceCents: 5500,
         stockQty: 24,
         commissionPercent: 15,
+        imageUrl: "/images/prod-pomada-vintage.jpg",
       },
       {
         tenantId: vintageTenant.id,
         name: "Óleo para Barba Cedro & Âmbar 30ml",
-        description: "Hidratação profunda e fragrância amadeirada.",
+        description: "Hidratação profunda com fragrância amadeirada de cedro.",
         priceCents: 4800,
         stockQty: 18,
         commissionPercent: 15,
+        imageUrl: "/images/prod-oleo-vintage.jpg",
       },
     ]);
 
@@ -383,11 +389,19 @@ export async function seedDatabaseIfEmpty(
     today10h.setHours(10, 0, 0, 0);
     const today11h30 = new Date(today10h.getTime() + 90 * 60 * 1000);
 
+    const today14h15 = new Date();
+    today14h15.setHours(14, 15, 0, 0);
+    const today15h00 = new Date(today14h15.getTime() + 45 * 60 * 1000);
+
     const today15h = new Date();
     today15h.setHours(15, 0, 0, 0);
     const today15h45 = new Date(today15h.getTime() + 45 * 60 * 1000);
 
-    const [vApptDone, vApptUpcoming] = await tx
+    const today16h30 = new Date();
+    today16h30.setHours(16, 30, 0, 0);
+    const today17h15 = new Date(today16h30.getTime() + 45 * 60 * 1000);
+
+    const [vApptDone, vApptUpcoming, vApptEduardo, vApptRafaelPm] = await tx
       .insert(appointments)
       .values([
         {
@@ -402,6 +416,7 @@ export async function seedDatabaseIfEmpty(
           totalPriceCents: 12500,
           status: "COMPLETED",
           paymentMethod: "PIX",
+          prepaidStatus: "PIX_ONLINE_PAID",
           notes: "Cliente assinante VIP",
         },
         {
@@ -416,6 +431,34 @@ export async function seedDatabaseIfEmpty(
           totalPriceCents: 7500,
           status: "CONFIRMED",
           notes: "Primeira visita pelo Instagram",
+        },
+        {
+          tenantId: vintageTenant.id,
+          clientId: null,
+          clientName: "André Camargo",
+          clientWhatsapp: "11988112233",
+          barberId: vBarber3.id,
+          startAt: today14h15,
+          endAt: today15h00,
+          totalDurationMin: 45,
+          totalPriceCents: 6000,
+          status: "CONFIRMED",
+          paymentMethod: "PIX",
+          prepaidStatus: "PIX_ONLINE_PAID",
+          notes: "Barba completa na toalha quente",
+        },
+        {
+          tenantId: vintageTenant.id,
+          clientId: vintageClient1.id,
+          clientName: vintageClient1.name,
+          clientWhatsapp: vintageClient1.whatsapp,
+          barberId: vBarber1.id,
+          startAt: today16h30,
+          endAt: today17h15,
+          totalDurationMin: 45,
+          totalPriceCents: 7500,
+          status: "CONFIRMED",
+          notes: "Manutenção semanal do clube",
         },
       ])
       .returning();
@@ -434,6 +477,26 @@ export async function seedDatabaseIfEmpty(
       {
         tenantId: vintageTenant.id,
         appointmentId: vApptUpcoming.id,
+        itemType: "SERVICE",
+        referenceId: vSvc1.id,
+        nameSnapshot: vSvc1.name,
+        priceCents: 7500,
+        durationMin: 45,
+        quantity: 1,
+      },
+      {
+        tenantId: vintageTenant.id,
+        appointmentId: vApptEduardo.id,
+        itemType: "SERVICE",
+        referenceId: vSvc2.id,
+        nameSnapshot: vSvc2.name,
+        priceCents: 6000,
+        durationMin: 45,
+        quantity: 1,
+      },
+      {
+        tenantId: vintageTenant.id,
+        appointmentId: vApptRafaelPm.id,
         itemType: "SERVICE",
         referenceId: vSvc1.id,
         nameSnapshot: vSvc1.name,
@@ -482,8 +545,9 @@ export async function seedDatabaseIfEmpty(
 
     await tx.insert(tenantSettings).values({
       tenantId: urbanoTenant.id,
+      bannerUrl: "/images/urbano-banner.jpg",
       themeMode: "light",
-      primaryColor: "#2563EB",
+      primaryColor: "#1D4ED8",
       secondaryColor: "#0F172A",
       bgColor: "#F8FAFC",
       surfaceColor: "#FFFFFF",
@@ -547,15 +611,16 @@ export async function seedDatabaseIfEmpty(
 
     void urbanoOwner;
 
-    const [uBarber1] = await tx
+    const [uBarber1, uBarber2] = await tx
       .insert(barbers)
       .values([
         {
           tenantId: urbanoTenant.id,
           userId: urbanoBarberUser1.id,
-          name: "Lucas Martins (Fade Master)",
+          name: "Lucas Martins",
           specialty: "Degradê Americano, Taper Fade & Freestyle",
           bio: "Especialista em cortes urbanos modernos e transições limpas.",
+          avatarUrl: "/images/barber-lucas.jpg",
           commissionType: "PERCENT",
           commissionValue: 50,
           workingHours: urbanoHours,
@@ -566,12 +631,15 @@ export async function seedDatabaseIfEmpty(
           name: "Caio Santana",
           specialty: "Platinado Global & Alinhamento",
           bio: "Colorimetria masculina, platinado seguro e barba alinhada.",
+          avatarUrl: "/images/barber-caio.jpg",
           commissionType: "PERCENT",
           commissionValue: 40,
           workingHours: urbanoHours,
         },
       ])
       .returning();
+
+    void uBarber2;
 
     const [uSvcFade] = await tx
       .insert(services)
@@ -617,6 +685,7 @@ export async function seedDatabaseIfEmpty(
         priceCents: 4500,
         stockQty: 30,
         commissionPercent: 10,
+        imageUrl: "/images/prod-po-urbano.jpg",
       },
     ]);
 

@@ -4,7 +4,7 @@ import {
   getTenantBySlug,
   getTenantStorefrontData,
 } from "@/lib/tenants/queries";
-import { AdminNav } from "@/components/admin/admin-nav";
+import { AdminShell } from "@/components/admin/admin-nav";
 import { PersonalizationStudio } from "@/components/white-label/personalization-studio";
 
 export const dynamic = "force-dynamic";
@@ -23,32 +23,37 @@ export default async function TenantPersonalizationPage({
   const { tenant, plan, settings } = resolved;
   const storefront = await getTenantStorefrontData(tenant.id);
 
-  const sampleService = storefront.services[0] || {
-    name: "Corte Executivo",
-    priceCents: 6500,
-    durationMin: 45,
-  };
+  const sampleServices =
+    storefront.services.length > 0
+      ? storefront.services.slice(0, 2).map((s) => ({
+          name: s.name,
+          priceCents: s.priceCents,
+          durationMin: s.durationMin,
+          isCombo: s.isCombo,
+        }))
+      : [
+          {
+            name: "Corte Executivo",
+            priceCents: 7500,
+            durationMin: 45,
+            isCombo: false,
+          },
+        ];
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <AdminNav
-        slug={tenant.slug}
-        tenantName={tenant.name}
-        planName={plan.name}
-        managerName={session.name}
-        primaryColor={settings.primaryColor}
-        themeMode={settings.themeMode}
-        activeTab="personalizacao"
-      />
-
+    <AdminShell
+      slug={tenant.slug}
+      tenantName={tenant.name}
+      planName={plan.name}
+      managerName={session.name}
+      primaryColor={settings.primaryColor}
+      themeMode={settings.themeMode}
+      activeTab="personalizacao"
+    >
       <PersonalizationStudio
         slug={tenant.slug}
         planAllowsClub={plan.features.subscriptionClub}
-        sampleService={{
-          name: sampleService.name,
-          priceCents: sampleService.priceCents,
-          durationMin: sampleService.durationMin,
-        }}
+        sampleServices={sampleServices}
         initial={{
           tenantName: tenant.name,
           logoUrl: settings.logoUrl,
@@ -83,6 +88,6 @@ export default async function TenantPersonalizationPage({
           showLoyaltyCard: settings.showLoyaltyCard,
         }}
       />
-    </div>
+    </AdminShell>
   );
 }
